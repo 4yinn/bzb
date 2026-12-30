@@ -30,16 +30,31 @@ internal sealed class StandardHidBatteryProtocol : IHidBatteryProtocol
     public string ProtocolName => nameof(StandardHidBatteryProtocol);
 
     public bool TryMatch(HidDevice device, ReportDescriptor descriptor) =>
-        FindBatteryFeatureReport(descriptor) is not null;
+        FindBatteryReport(descriptor.FeatureReports) is not null ||
+        FindBatteryReport(descriptor.InputReports) is not null;
 
     public HidBatteryParseResult ReadBattery(HidDevice device, ReportDescriptor descriptor)
     {
-        (Report Report, DataItem Item)? match = FindBatteryFeatureReport(descriptor);
-        if (match is null)
+        (Report Report, DataItem Item)? featureMatch = FindBatteryReport(descriptor.FeatureReports);
+        if (featureMatch is not null)
         {
-            return new HidBatteryParseResult(Supported: false, Percentage: null, IsCharging: null, ErrorMessage: null);
+            return ReadBatteryFromFeatureReport(device, descriptor, featureMatch.Value.Report);
         }
 
+        (Report Report, DataItem Item)? inputMatch = FindBatteryReport(descriptor.InputReports);
+        if (inputMatch is not null)
+        {
+            return ReadBatteryFromInputReport(device, descriptor, inputMatch.Value.Report);
+        }
+
+        return new HidBatteryParseResult(Supported: false, Percentage: null, IsCharging: null, ErrorMessage: null);
+    }
+
+    private static HidBatteryParseResult ReadBatteryFromFeatureReport(
+        HidDevice device,
+        ReportDescriptor descriptor,
+        Report report)
+    {
         int bufferLength = device.GetMaxFeatureReportLength();
         if (bufferLength <= 0)
         {
@@ -61,53 +76,10 @@ internal sealed class StandardHidBatteryProtocol : IHidBatteryProtocol
             using (stream)
             {
                 Array.Clear(buffer, 0, bufferLength);
-                buffer[0] = match.Value.Report.ReportID;
+                buffer[0] = report.ReportID;
                 stream.GetFeature(buffer, 0, bufferLength);
 
-                var parser = descriptor.DeviceItems[0].CreateDeviceItemInputParser();
-                if (!parser.TryParseReport(buffer, 0, match.Value.Report))
-                {
-                    return new HidBatteryParseResult(
-                        Supported: true,
-                        Percentage: null,
-                        IsCharging: null,
-                        ErrorMessage: "Não foi possível interpretar o relatório HID de bateria.");
-                }
-
-                for (int i = 0; i < parser.ValueCount; i++)
-                {
-                    DataValue value = parser.GetValue(i);
-                    uint usage = value.Usages.FirstOrDefault();
-                    if (usage is BatteryStrengthUsage or RemainingCapacityUsage)
-                    {
-                        int logicalValue = value.GetLogicalValue();
-                        BatteryPercentage? normalized = NormalizeToPercentage(
-                            logicalValue,
-                            value.DataItem.LogicalMinimum,
-                            value.DataItem.LogicalMaximum);
-
-                        if (normalized is null)
-                        {
-                            return new HidBatteryParseResult(
-                                Supported: true,
-                                Percentage: null,
-                                IsCharging: null,
-                                ErrorMessage: "Valor lógico de bateria HID inválido.");
-                        }
-
-                        return new HidBatteryParseResult(
-                            Supported: true,
-                            Percentage: normalized,
-                            IsCharging: null,
-                            ErrorMessage: null);
-                    }
-                }
-
-                return new HidBatteryParseResult(
-                    Supported: true,
-                    Percentage: null,
-                    IsCharging: null,
-                    ErrorMessage: "Campo de bateria não encontrado no relatório HID retornado.");
+                return ParseBatteryReport(descriptor, report, buffer);
             }
         }
         catch (Exception ex)
@@ -122,6 +94,122 @@ internal sealed class StandardHidBatteryProtocol : IHidBatteryProtocol
         {
             ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
         }
+    }
+
+    private static HidBatteryParseResult ReadBatteryFromInputReport(
+        HidDevice device,
+        ReportDescriptor descriptor,
+        Report report)
+    {
+        int bufferLength = device.GetMaxInputReportLength();
+        if (bufferLength <= 0)
+        {
+            return new HidBatteryParseResult(Supported: false, Percentage: null, IsCharging: null, ErrorMessage: null);
+        }
+
+        if (!device.TryOpen(out HidStream? stream) || stream is null)
+        {
+            return new HidBatteryParseResult(
+                Supported: true,
+                Percentage: null,
+                IsCharging: null,
+                ErrorMessage: "Não foi possível abrir o dispositivo HID para leitura de bateria (Input Report).");
+        }
+
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(bufferLength);
+        try
+        {
+            using (stream)
+            {
+                stream.ReadTimeout = 300;
+                for (int attempt = 0; attempt < 4; attempt++)
+                {
+                    Array.Clear(buffer, 0, bufferLength);
+                    int read = stream.Read(buffer, 0, bufferLength);
+                    if (read > 0 && (report.ReportID == 0 || buffer[0] == report.ReportID))
+                    {
+                        return ParseBatteryReport(descriptor, report, buffer);
+                    }
+                }
+
+                return new HidBatteryParseResult(
+                    Supported: true,
+                    Percentage: null,
+                    IsCharging: null,
+                    ErrorMessage: "Relatório HID de bateria (Input Report) não recebido.");
+            }
+        }
+        catch (TimeoutException)
+        {
+            return new HidBatteryParseResult(
+                Supported: true,
+                Percentage: null,
+                IsCharging: null,
+                ErrorMessage: "Tempo esgotado ao aguardar relatório HID de bateria (Input Report).");
+        }
+        catch (Exception ex)
+        {
+            return new HidBatteryParseResult(
+                Supported: true,
+                Percentage: null,
+                IsCharging: null,
+                ErrorMessage: ex.Message);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+        }
+    }
+
+    private static HidBatteryParseResult ParseBatteryReport(
+        ReportDescriptor descriptor,
+        Report report,
+        byte[] buffer)
+    {
+        var parser = descriptor.DeviceItems[0].CreateDeviceItemInputParser();
+        if (!parser.TryParseReport(buffer, 0, report))
+        {
+            return new HidBatteryParseResult(
+                Supported: true,
+                Percentage: null,
+                IsCharging: null,
+                ErrorMessage: "Não foi possível interpretar o relatório HID de bateria.");
+        }
+
+        for (int i = 0; i < parser.ValueCount; i++)
+        {
+            DataValue value = parser.GetValue(i);
+            uint usage = value.Usages.FirstOrDefault();
+            if (usage is BatteryStrengthUsage or RemainingCapacityUsage)
+            {
+                int logicalValue = value.GetLogicalValue();
+                BatteryPercentage? normalized = NormalizeToPercentage(
+                    logicalValue,
+                    value.DataItem.LogicalMinimum,
+                    value.DataItem.LogicalMaximum);
+
+                if (normalized is null)
+                {
+                    return new HidBatteryParseResult(
+                        Supported: true,
+                        Percentage: null,
+                        IsCharging: null,
+                        ErrorMessage: "Valor lógico de bateria HID inválido.");
+                }
+
+                return new HidBatteryParseResult(
+                    Supported: true,
+                    Percentage: normalized,
+                    IsCharging: null,
+                    ErrorMessage: null);
+            }
+        }
+
+        return new HidBatteryParseResult(
+            Supported: true,
+            Percentage: null,
+            IsCharging: null,
+            ErrorMessage: "Campo de bateria não encontrado no relatório HID retornado.");
     }
 
     internal static BatteryPercentage? NormalizeToPercentage(int rawValue, int logicalMinimum, int logicalMaximum)
@@ -142,9 +230,9 @@ internal sealed class StandardHidBatteryProtocol : IHidBatteryProtocol
         return BatteryPercentage.TryCreate(percent, out BatteryPercentage? result) ? result : null;
     }
 
-    private static (Report Report, DataItem Item)? FindBatteryFeatureReport(ReportDescriptor descriptor)
+    private static (Report Report, DataItem Item)? FindBatteryReport(IEnumerable<Report> reports)
     {
-        foreach (Report report in descriptor.FeatureReports)
+        foreach (Report report in reports)
         {
             foreach (DataItem item in report.DataItems)
             {

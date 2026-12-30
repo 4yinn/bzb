@@ -82,9 +82,7 @@ public partial class TaskbarIndicatorWindow : Window
             return;
         }
 
-        Screen? primary = Screens.Primary;
-        if (primary is not null &&
-            WindowsTaskbarInterop.IsForegroundFullscreen(primary.Bounds.Width, primary.Bounds.Height))
+        if (ShouldYieldZOrderToForeground())
         {
             return;
         }
@@ -94,6 +92,20 @@ public partial class TaskbarIndicatorWindow : Window
         {
             WindowsTaskbarInterop.EnsureTopMost(handle.Handle);
         }
+    }
+
+    private bool ShouldYieldZOrderToForeground()
+    {
+        Screen? primary = Screens.Primary;
+        if (primary is not null &&
+            WindowsTaskbarInterop.IsForegroundFullscreen(primary.Bounds.Width, primary.Bounds.Height))
+        {
+            return true;
+        }
+
+        IntPtr ownHandle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        IntPtr hudHandle = _hudWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        return WindowsTaskbarInterop.IsForegroundShellFlyoutOrTopMost(ownHandle, hudHandle);
     }
 
     public void ApplyNativeAnchor()
@@ -111,7 +123,7 @@ public partial class TaskbarIndicatorWindow : Window
                 WindowsTaskbarInterop.ApplyTaskbarOverlayStyles(handle.Handle);
                 _stylesApplied = true;
             }
-            else
+            else if (!ShouldYieldZOrderToForeground())
             {
                 WindowsTaskbarInterop.EnsureTopMost(handle.Handle);
             }

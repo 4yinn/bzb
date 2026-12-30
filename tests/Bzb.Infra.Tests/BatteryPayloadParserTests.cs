@@ -132,4 +132,49 @@ public sealed class BatteryPayloadParserTests
 
         Assert.Equal(89, result.Percentage?.Value);
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(75, 75)]
+    [InlineData(100, 100)]
+    public void WindowsBluetoothPnpBatteryProvider_TryParseBatteryProperty_ValidByte_ReturnsPercentage(byte raw, int expected)
+    {
+        BatteryPercentage? parsed = WindowsBluetoothPnpBatteryProvider.TryParseBatteryProperty([raw], propertyType: 0x00000003);
+
+        Assert.NotNull(parsed);
+        Assert.Equal(expected, parsed.Value.Value);
+    }
+
+    [Fact]
+    public void WindowsBluetoothPnpBatteryProvider_TryParseBatteryProperty_InvalidTypeOrRange_ReturnsNull()
+    {
+        Assert.Null(WindowsBluetoothPnpBatteryProvider.TryParseBatteryProperty([50], propertyType: 0x00000012));
+        Assert.Null(WindowsBluetoothPnpBatteryProvider.TryParseBatteryProperty([], propertyType: 0x00000003));
+        Assert.Null(WindowsBluetoothPnpBatteryProvider.TryParseBatteryProperty([101], propertyType: 0x00000003));
+    }
+
+    [Theory]
+    [InlineData(@"BTHENUM\{0000111e-0000-1000-8000-00805f9b34fb}_VID&0001000f_PID&0000\8&1234abcd&0&A4C1389F2B01_C00000000", "A4C1389F2B01")]
+    [InlineData(@"BTHLE\DEV_112233AABBCC\7&12345678&0&112233AABBCC", "112233AABBCC")]
+    [InlineData(@"USB\VID_3554&PID_F588\5&1234567&0&1", null)]
+    public void WindowsBluetoothPnpBatteryProvider_TryExtractBluetoothAddress_ParsesExpectedAddress(
+        string instanceId,
+        string? expectedAddress)
+    {
+        string? parsed = WindowsBluetoothPnpBatteryProvider.TryExtractBluetoothAddress(instanceId);
+
+        Assert.Equal(expectedAddress, parsed);
+    }
+
+    [Theory]
+    [InlineData(0x3554, true)]
+    [InlineData(0x1D57, true)]
+    [InlineData(0x248A, true)]
+    [InlineData(0x258A, true)]
+    [InlineData(0x320F, true)]
+    [InlineData(0x046D, false)]
+    public void CompxHidBatteryProtocol_IsKnownVendorId_MatchesOemVendors(int vendorId, bool expected)
+    {
+        Assert.Equal(expected, CompxHidBatteryProtocol.IsKnownVendorId(vendorId));
+    }
 }

@@ -54,6 +54,7 @@ public static class BzbServiceCollectionExtensions
         services.AddSingleton<IHidBatteryProtocol, SteelSeriesHidBatteryProtocol>();
         services.AddSingleton<IHidBatteryProtocol, HyperXHidBatteryProtocol>();
         services.AddSingleton<IPeripheralBatteryProvider, BleBatteryProvider>();
+        services.AddSingleton<IPeripheralBatteryProvider, WindowsBluetoothPnpBatteryProvider>();
         services.AddSingleton<IPeripheralBatteryProvider, HidDongleBatteryProvider>();
 
         services.AddSingleton<IBatteryMonitorService, BatteryMonitorService>();

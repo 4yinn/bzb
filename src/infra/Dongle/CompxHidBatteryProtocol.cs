@@ -140,9 +140,19 @@ internal sealed class CompxHidBatteryProtocol : IHidBatteryProtocol
     private static readonly HashSet<int> KnownVendorIds =
     [
         0x373B, // ATK / VGN / VXE
-        0x3554, // Compx OEM (ATK / Redragon / outros 2.4GHz)
-        0x25A7  // Areson (Redragon)
+        0x3554, // Compx OEM (ATK / Redragon / Picun / Pichau / outros 2.4GHz)
+        0x25A7, // Areson (Redragon / OEM)
+        0x1D57, // Xenta / Compx OEM
+        0x248A, // Maxxter / Telink OEM
+        0x258A, // SinoWealth OEM
+        0x320F, // Evision / OEM
+        0x1EA7, // SHARKOON / OEM 2.4GHz
+        0x093A, // PixArt OEM
+        0x260D, // Dareu / OEM
+        0x3151  // Royuan / OEM
     ];
+
+    internal static bool IsKnownVendorId(int vendorId) => KnownVendorIds.Contains(vendorId);
 
     public string ProtocolName => nameof(CompxHidBatteryProtocol);
 

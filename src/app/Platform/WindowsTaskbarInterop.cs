@@ -7,8 +7,21 @@ namespace Bzb.App.Platform;
 internal static class WindowsTaskbarInterop
 {
     private const int GwlExStyle = -20;
+    private const nint WsExTopMost = 0x00000008;
     private const nint WsExToolWindow = 0x00000080;
     private const nint WsExNoActivate = 0x08000000;
+
+    private static readonly HashSet<string> ShellFlyoutClassNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Windows.UI.Core.CoreWindow",
+        "ControlCenterWindow",
+        "TopLevelWindowForOverflowXamlIsland",
+        "NotifyIconOverflowWindow",
+        "Shell_InputSwitchTopLevelWindow",
+        "Xaml_WindowedPopupClass",
+        "TaskListThumbnailWnd",
+        "#32768"
+    };
 
     private static readonly IntPtr HwndTopMost = new(-1);
     private const uint SwpNoSize = 0x0001;
@@ -109,6 +122,39 @@ internal static class WindowsTaskbarInterop
         return rect.Left <= 0 && rect.Top <= 0 && rect.Width >= screenWidth && rect.Height >= screenHeight;
     }
 
+    public static bool IsForegroundShellFlyoutOrTopMost(IntPtr ownWindowHandle, IntPtr ownHudHandle)
+    {
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground == IntPtr.Zero || foreground == ownWindowHandle || foreground == ownHudHandle)
+        {
+            return false;
+        }
+
+        IntPtr shellTray = FindWindowW("Shell_TrayWnd", null);
+        IntPtr desktop = GetDesktopWindow();
+        IntPtr shell = GetShellWindow();
+        if (foreground == shellTray || foreground == desktop || foreground == shell)
+        {
+            return false;
+        }
+
+        nint exStyle = GetWindowLongPtrW(foreground, GwlExStyle);
+        if ((exStyle & WsExTopMost) != 0)
+        {
+            return true;
+        }
+
+        string? className = TryGetWindowClassName(foreground);
+        return className is not null && ShellFlyoutClassNames.Contains(className);
+    }
+
+    private static string? TryGetWindowClassName(IntPtr hwnd)
+    {
+        char[] buffer = new char[256];
+        int length = GetClassNameW(hwnd, buffer, buffer.Length);
+        return length > 0 ? new string(buffer, 0, length) : null;
+    }
+
     public static IntPtr HookForegroundChanged(WinEventDelegate callback) =>
         SetWinEventHook(
             EventSystemForeground,
@@ -155,6 +201,9 @@ internal static class WindowsTaskbarInterop
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetShellWindow();
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetClassNameW(IntPtr hWnd, [Out] char[] lpClassName, int nMaxCount);
 
     [DllImport("user32.dll")]
     private static extern IntPtr SetWinEventHook(
