@@ -1,0 +1,208 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Bzb.App.ViewModels"
+        x:Class="Bzb.App.MainWindow"
+        x:DataType="vm:ConfigurationViewModel"
+        Title="Configuração"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Padding="16">
+
+    <StackPanel Spacing="12">
+        <TabControl>
+            <TabControl.Styles>
+                <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+                    <Setter Property="Background" Value="{Binding $parent[Window].((vm:ConfigurationViewModel)DataContext).AccentBrush}" />
+                </Style>
+            </TabControl.Styles>
+            <!-- Aba 1: Dispositivos -->
+            <TabItem Header="Dispositivos" FontSize="13">
+                <StackPanel Spacing="10" Margin="0,12,0,0">
+                    <ItemsControl ItemsSource="{Binding Slots}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DeviceSlotViewModel">
+                                <Border CornerRadius="8"
+                                        Padding="10,9"
+                                        BorderThickness="1"
+                                        BorderBrush="{Binding $parent[Window].((vm:ConfigurationViewModel)DataContext).SubtleBorderBrush}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" MinWidth="105">
+                                            <PathIcon Data="{Binding IconGeometry}"
+                                                      Foreground="{Binding $parent[Window].((vm:ConfigurationViewModel)DataContext).AccentBrush}"
+                                                      Width="17"
+                                                      Height="17" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="13" />
+                                                <TextBlock Text="{Binding StatusText}"
+                                                           IsVisible="{Binding HasStatusText}"
+                                                           FontSize="11"
+                                                           Opacity="0.7" />
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <ComboBox Grid.Column="1"
+                                                  HorizontalAlignment="Stretch"
+                                                  PlaceholderText="Selecionar..."
+                                                  ItemsSource="{Binding $parent[Window].((vm:ConfigurationViewModel)DataContext).AvailableDevices}"
+                                                  SelectedItem="{Binding SelectedDevice, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DeviceChoiceItem">
+                                                    <TextBlock Text="{Binding DisplayText}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+
+                                        <Button Grid.Column="2"
+                                                Content="Desvincular"
+                                                Command="{Binding UnbindCommand}"
+                                                IsEnabled="{Binding CanUnbind}"
+                                                BorderBrush="{Binding $parent[Window].((vm:ConfigurationViewModel)DataContext).SubtleBorderBrush}"
+                                                BorderThickness="1"
+                                                Padding="10,5"
+                                                FontSize="12" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
+                        <Button Grid.Column="0"
+                                Content="Desvincular todos"
+                                Command="{Binding UnbindAllCommand}"
+                                IsEnabled="{Binding HasAnyBinding}"
+                                BorderBrush="{Binding SubtleBorderBrush}"
+                                BorderThickness="1"
+                                Padding="12,5"
+                                FontSize="12" />
+
+                        <Button Grid.Column="2"
+                                Content="Atualizar"
+                                Command="{Binding RefreshCommand}"
+                                BorderBrush="{Binding SubtleBorderBrush}"
+                                BorderThickness="1"
+                                Padding="12,5"
+                                FontSize="12" />
+                    </Grid>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Aba 2: Configuração -->
+            <TabItem Header="Configuração" FontSize="13">
+                <StackPanel Spacing="12" Margin="0,12,0,0">
+                    <!-- Cor de destaque -->
+                    <Border CornerRadius="8"
+                            Padding="12,10"
+                            BorderThickness="1"
+                            BorderBrush="{Binding SubtleBorderBrush}">
+                        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <TextBlock Text="Cor"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding ColorOptions}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ColorOptionViewModel">
+                                        <Button Command="{Binding SelectCommand}"
+                                                Padding="2"
+                                                Background="Transparent"
+                                                BorderBrush="{Binding SelectionRingBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="12"
+                                                Width="22"
+                                                Height="22">
+                                            <Border CornerRadius="9"
+                                                    Width="14"
+                                                    Height="14"
+                                                    Background="{Binding Brush}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+
+                    <!-- Limites de bateria -->
+                    <Border CornerRadius="8"
+                            Padding="12,10"
+                            BorderThickness="1"
+                            BorderBrush="{Binding SubtleBorderBrush}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Bateria baixa (%)"
+                                           FontSize="13"
+                                           VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Column="1"
+                                               Value="{Binding LowBatteryPercent, Mode=TwoWay}"
+                                               Minimum="1"
+                                               Maximum="100"
+                                               ClipValueToMinMax="True"
+                                               Increment="1"
+                                               FormatString="0"
+                                               Width="110" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Bateria crítica (%)"
+                                           FontSize="13"
+                                           VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Column="1"
+                                               Value="{Binding CriticalBatteryPercent, Mode=TwoWay}"
+                                               Minimum="1"
+                                               Maximum="100"
+                                               ClipValueToMinMax="True"
+                                               Increment="1"
+                                               FormatString="0"
+                                               Width="110" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Inicialização com o sistema -->
+                    <Border CornerRadius="8"
+                            Padding="12,8"
+                            BorderThickness="1"
+                            BorderBrush="{Binding SubtleBorderBrush}">
+                        <CheckBox Content="Iniciar com o sistema"
+                                  IsChecked="{Binding StartWithSystem, Mode=TwoWay}"
+                                  FontSize="13" />
+                    </Border>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Feedback discreto -->
+        <TextBlock Text="{Binding FeedbackMessage}"
+                   IsVisible="{Binding HasFeedbackMessage}"
+                   TextWrapping="Wrap"
+                   FontSize="11"
+                   Opacity="0.8" />
+
+        <!-- Rodapé fixo -->
+        <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="1"
+                    Content="Concluir"
+                    Command="{Binding CompleteCommand}"
+                    BorderBrush="{Binding AccentBrush}"
+                    BorderThickness="1.5"
+                    Padding="22,6"
+                    FontSize="12"
+                    FontWeight="SemiBold" />
+        </Grid>
+    </StackPanel>
+</Window>

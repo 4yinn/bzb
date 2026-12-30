@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Bzb.App.ViewModels"
+        x:Class="Bzb.App.TaskbarIndicatorWindow"
+        x:DataType="vm:TaskbarIndicatorViewModel"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        CanResize="False"
+        SizeToContent="WidthAndHeight">
+
+    <!-- Faixa fixa integrada diretamente à esquerda do TrayNotifyWnd (^) -->
+    <Border Padding="4,0"
+            Background="#01000000">
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Abrir configuração" Click="OnOpenSettingsClick" />
+                <Separator />
+                <MenuItem Header="Sair" Click="OnExitClick" />
+            </ContextMenu>
+        </Border.ContextMenu>
+
+        <ItemsControl ItemsSource="{Binding Devices}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TaskbarDeviceItem">
+                    <Button Click="OnIndicatorClick"
+                            Tag="{Binding}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="4"
+                            Padding="6,4"
+                            ToolTip.Tip="{Binding ToolTipText}">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <PathIcon Data="{Binding IconGeometry}"
+                                      Foreground="#F2FFFFFF"
+                                      Width="14"
+                                      Height="14"
+                                      VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding PercentageText}"
+                                       Foreground="#F2FFFFFF"
+                                       FontFamily="Segoe UI"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center" />
+                            <PathIcon Data="{Binding $parent[Window].((vm:TaskbarIndicatorViewModel)DataContext).ChargingIconGeometry}"
+                                      IsVisible="{Binding IsCharging}"
+                                      Foreground="#4ADE80"
+                                      Width="10"
+                                      Height="10"
+                                      VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Border>
+</Window>

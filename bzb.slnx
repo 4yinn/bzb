@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/domain/Bzb.Domain.csproj" />
+    <Project Path="src/application/Bzb.Application.csproj" />
+    <Project Path="src/infra/Bzb.Infra.csproj" />
+    <Project Path="src/app/Bzb.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bzb.Domain.Tests/Bzb.Domain.Tests.csproj" />
+    <Project Path="tests/Bzb.Application.Tests/Bzb.Application.Tests.csproj" />
+    <Project Path="tests/Bzb.Infra.Tests/Bzb.Infra.Tests.csproj" />
+  </Folder>
+</Solution>

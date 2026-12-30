@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(BzbPlatformTargetFramework)</TargetFramework>
+    <AssemblyName>Bzb.Infra</AssemblyName>
+    <RootNamespace>Bzb.Infra</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bzb.Infra.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\domain\Bzb.Domain.csproj" />
+    <ProjectReference Include="..\application\Bzb.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HidSharp" Version="2.6.4" />
+    <PackageReference Include="InTheHand.BluetoothLE" Version="4.0.45" />
+  </ItemGroup>
+
+</Project>

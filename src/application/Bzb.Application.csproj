@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(BzbCoreTargetFramework)</TargetFramework>
+    <AssemblyName>Bzb.Application</AssemblyName>
+    <RootNamespace>Bzb.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\domain\Bzb.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
