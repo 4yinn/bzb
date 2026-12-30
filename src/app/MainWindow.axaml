@@ -173,7 +173,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Inicialização com o sistema -->
+                    <!-- Inicialização com o sistema
                     <Border CornerRadius="8"
                             Padding="12,8"
                             BorderThickness="1"
@@ -182,6 +182,7 @@
                                   IsChecked="{Binding StartWithSystem, Mode=TwoWay}"
                                   FontSize="13" />
                     </Border>
+                    -->
                 </StackPanel>
             </TabItem>
         </TabControl>

@@ -16,7 +16,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (!_allowClose)
+        if (!_allowClose &&
+            e.CloseReason is not (WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown))
         {
             e.Cancel = true;
             Hide();

@@ -29,6 +29,8 @@ public partial class App : Avalonia.Application, IDisposable
     private ConfigurationViewModel? _configurationViewModel;
     private TaskbarIndicatorWindow? _taskbarIndicatorWindow;
     private TaskbarIndicatorViewModel? _taskbarIndicatorViewModel;
+    private bool _resourcesCleanedUp;
+    private bool _isShuttingDown;
 
     public override void Initialize()
     {
@@ -70,6 +72,13 @@ public partial class App : Avalonia.Application, IDisposable
                 {
                     DataContext = _taskbarIndicatorViewModel
                 };
+                _taskbarIndicatorWindow.Closing += (_, e) =>
+                {
+                    if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
+                    {
+                        ShutdownApplication(desktop);
+                    }
+                };
             }
 
             _trayController.Update([]);
@@ -77,7 +86,11 @@ public partial class App : Avalonia.Application, IDisposable
             _scheduler.ScanCompleted += OnScanCompleted;
             _scheduler.Start(runImmediately: true);
 
-            desktop.ShutdownRequested += (_, _) => CleanupResources();
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                _mainWindow?.AllowCloseForShutdown();
+                CleanupResources();
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -231,6 +244,13 @@ public partial class App : Avalonia.Application, IDisposable
             return;
         }
 
+        if (_isShuttingDown)
+        {
+            return;
+        }
+
+        _isShuttingDown = true;
+
         _mainWindow?.AllowCloseForShutdown();
         _mainWindow?.Close();
         _taskbarIndicatorWindow?.Close();
@@ -240,6 +260,12 @@ public partial class App : Avalonia.Application, IDisposable
 
     private void CleanupResources()
     {
+        if (_resourcesCleanedUp)
+        {
+            return;
+        }
+
+        _resourcesCleanedUp = true;
         _trayController?.Dispose();
         _trayController = null;
 
